@@ -36,11 +36,12 @@
 
   function finish(token, expiresIn) {
     if (appMode) {
-      var back = desktopPort
-        ? "http://127.0.0.1:" + desktopPort + "/__paca_drive_token?token="
-        : "pacakarnameh://drive-token?token=" + encodeURIComponent(token) +
+      var query = "token=" + encodeURIComponent(token) +
         "&expires=" + encodeURIComponent(String(Number(expiresIn) || 3600)) +
         "&state=" + encodeURIComponent(state);
+      var back = (desktopPort
+        ? "http://127.0.0.1:" + desktopPort + "/__paca_drive_token?"
+        : "pacakarnameh://drive-token?") + query;
       msg.className = "";
       msg.textContent = "اتصال برقرار شد. برای ادامه، دکمهٔ زیر را بزنید.";
       button.textContent = "بازگشت به پاکا";
