@@ -20,6 +20,12 @@
   // Android app mode: ?app=android&state=... (opened in the phone's browser,
   // no opener). The token goes back to the app through its own link scheme.
   var appMode = params.get("app") === "android";
+  // Windows app mode: ?app=desktop&port=47821&state=... (opened in the
+  // computer's own browser, since Google refuses sign-in inside the app's
+  // window). The token goes back to the app's local server on 127.0.0.1.
+  var desktopPort = params.get("app") === "desktop" ? String(params.get("port") || "") : "";
+  if (desktopPort && !/^[0-9]{2,5}$/.test(desktopPort)) desktopPort = "";
+  if (desktopPort) appMode = true;
   var backUrl = "";
 
   function fail(text) {
@@ -30,8 +36,9 @@
 
   function finish(token, expiresIn) {
     if (appMode) {
-      var back =
-        "pacakarnameh://drive-token?token=" + encodeURIComponent(token) +
+      var back = desktopPort
+        ? "http://127.0.0.1:" + desktopPort + "/__paca_drive_token?token="
+        : "pacakarnameh://drive-token?token=" + encodeURIComponent(token) +
         "&expires=" + encodeURIComponent(String(Number(expiresIn) || 3600)) +
         "&state=" + encodeURIComponent(state);
       msg.className = "";
