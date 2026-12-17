@@ -1,0 +1,29 @@
+name: Storage cleanup
+
+# Keeps GitHub Actions storage small: deletes caches not used in the last day
+# and build artifacts older than 3 days. Code, branches and releases are never touched.
+on:
+  schedule:
+    - cron: '0 0 * * *'   # 03:30 Tehran, daily
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old caches and artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          cutoff_cache=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
+          cutoff_art=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate "repos/$REPO/actions/caches?per_page=100" \
+            --jq ".actions_caches[] | select(.last_accessed_at < \"$cutoff_cache\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$REPO/actions/caches/$id" || true; done
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.created_at < \"$cutoff_art\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$REPO/actions/artifacts/$id" || true; done
